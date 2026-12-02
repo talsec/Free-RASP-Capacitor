@@ -20,4 +20,7 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 
+# AGP 9 rejects proguard-android.txt, so build.gradle uses proguard-android-optimize.txt;
+# keep R8 optimizations off to produce the same library output as before
+-dontoptimize
 -dontwarn java.lang.invoke.StringConcatFactory
