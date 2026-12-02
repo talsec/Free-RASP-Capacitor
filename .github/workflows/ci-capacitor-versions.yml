@@ -39,6 +39,10 @@ jobs:
           git fetch --no-tags --depth=1 origin "$CAPACITOR_8_NATIVE_REF"
           rm -rf example/android
           git checkout "$CAPACITOR_8_NATIVE_REF" -- example/android
+          # That project used minSdk 23, but the newest Capacitor 8 plugins (e.g. @capacitor/geolocation 8.2.6)
+          # require 24, the Capacitor 8 default
+          sed -i 's/minSdkVersion = 23/minSdkVersion = 24/' example/android/variables.gradle
+          grep -q 'minSdkVersion = 24' example/android/variables.gradle
 
       - name: Setup
         uses: ./.github/actions/setup
