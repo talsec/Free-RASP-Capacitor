@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.1] - 2026-12-02
+
+- Android SDK version: 20.0.1
+- iOS SDK version: 9.0.0
+
+### Capacitor
+
+#### Added
+
+- Support for Capacitor 9. Capacitor 8 remains supported
+- With Swift Package Manager on Capacitor 9, `npx cap sync` warns that `capacitor-freerasp` is built for Capacitor 8. The warning can be ignored: the Capacitor CLI adapts the plugin's package to Capacitor 9 during the sync
+
+#### Fixed
+
+- Android: the plugin failed to build with Android Gradle Plugin 9, which Capacitor 9 requires. It now builds with both Android Gradle Plugin 8 and 9
+- Android: the plugin compiles against the app's `compileSdkVersion` when it is newer than 36, instead of always against 36. 36 remains the minimum
+
 ## [4.1.0] - 2026-11-20
 
 - Android SDK version: 20.0.1

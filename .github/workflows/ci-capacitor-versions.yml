@@ -1,0 +1,121 @@
+name: CI - Example Apps on Capacitor 8 & Latest
+on:
+  schedule:
+    # Every weekday at 03:00 UTC
+    - cron: "0 3 * * 1-5"
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - "**/*.md"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Last commit whose example/android project was on Capacitor 8.
+  # The committed example is on Capacitor 9, whose Android project (AGP 9) does not build
+  # against Capacitor 8, so the Capacitor 8 Android build restores this one instead.
+  CAPACITOR_8_NATIVE_REF: 1bae37785596eb7fff153270fc456ce42e1c148b
+
+jobs:
+  build-android:
+    name: Build Android Example (Capacitor ${{ matrix.capacitor }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        capacitor: ["8", "latest"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Restore Capacitor 8 native project
+        if: matrix.capacitor == '8'
+        run: |
+          git fetch --no-tags --depth=1 origin "$CAPACITOR_8_NATIVE_REF"
+          rm -rf example/android
+          git checkout "$CAPACITOR_8_NATIVE_REF" -- example/android
+          # That project used minSdk 23, but the newest Capacitor 8 plugins (e.g. @capacitor/geolocation 8.2.6)
+          # require 24, the Capacitor 8 default
+          sed -i 's/minSdkVersion = 23/minSdkVersion = 24/' example/android/variables.gradle
+          grep -q 'minSdkVersion = 24' example/android/variables.gradle
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Install JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: "zulu"
+          java-version: "21"
+
+      - name: Finalize Android SDK
+        run: |
+          /bin/bash -c "yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null"
+
+      - name: Set Capacitor version
+        uses: ./.github/actions/set-capacitor-version
+        with:
+          version: ${{ matrix.capacitor }}
+
+      - name: Build Plugin
+        run: npm run build
+
+      - name: Build web assets
+        run: npm run build
+        working-directory: example
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+        working-directory: example
+
+      - name: Build Android App
+        run: ./gradlew assembleRelease
+        working-directory: example/android
+
+  build-ios:
+    name: Build iOS Example (Capacitor ${{ matrix.capacitor }}, ${{ matrix.package-manager }})
+    runs-on: macos-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        capacitor: ["8", "latest"]
+        package-manager: [Cocoapods, SPM]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Set Capacitor version
+        uses: ./.github/actions/set-capacitor-version
+        with:
+          version: ${{ matrix.capacitor }}
+
+      - name: Build Plugin
+        run: npm run build
+
+      - name: Build web assets
+        run: npm run build
+        working-directory: example
+
+      # Generated with the installed Capacitor CLI, so it matches the Capacitor version under test
+      - name: Create iOS project
+        run: |
+          rm -rf ios
+          npx cap add ios --packagemanager "${{ matrix.package-manager }}"
+        working-directory: example
+
+      - name: Build iOS App
+        run: >-
+          xcodebuild
+          ${{ matrix.package-manager == 'SPM' && '-project ios/App/App.xcodeproj' || '-workspace ios/App/App.xcworkspace' }}
+          -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'
+          CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO clean build
+        working-directory: example

@@ -1,9 +1,9 @@
 ext {
-    junitVersion = project.hasProperty('junitVersion') ? rootProject.ext.junitVersion : '4.13.2'
-    androidxAppCompatVersion = project.hasProperty('androidxAppCompatVersion') ? rootProject.ext.androidxAppCompatVersion : '1.6.1'
-    androidCoreKtxVersion = project.hasProperty('androidCoreKtxVersion') ? rootProject.ext.androidCoreKtxVersion : '1.10.1'
-    androidxJunitVersion = project.hasProperty('androidxJunitVersion') ? rootProject.ext.androidxJunitVersion : '1.1.5'
-    androidxEspressoCoreVersion = project.hasProperty('androidxEspressoCoreVersion') ? rootProject.ext.androidxEspressoCoreVersion : '3.5.1'
+    junitVersion = rootProject.hasProperty('junitVersion') ? rootProject.ext.junitVersion : '4.13.2'
+    androidxAppCompatVersion = rootProject.hasProperty('androidxAppCompatVersion') ? rootProject.ext.androidxAppCompatVersion : '1.6.1'
+    androidCoreKtxVersion = rootProject.hasProperty('androidCoreKtxVersion') ? rootProject.ext.androidCoreKtxVersion : '1.10.1'
+    androidxJunitVersion = rootProject.hasProperty('androidxJunitVersion') ? rootProject.ext.androidxJunitVersion : '1.1.5'
+    androidxEspressoCoreVersion = rootProject.hasProperty('androidxEspressoCoreVersion') ? rootProject.ext.androidxEspressoCoreVersion : '3.5.1'
 }
 
 buildscript {
@@ -23,8 +23,14 @@ buildscript {
     }
 }
 
+// AGP 9+ (Capacitor 9+) compiles Kotlin itself and rejects the standalone Kotlin Android plugin,
+// while AGP 8 (Capacitor 8 and older) still needs it.
+def builtInKotlin = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')[0].toInteger() >= 9
+
 apply plugin: 'com.android.library'
-apply plugin: 'org.jetbrains.kotlin.android'
+if (!builtInKotlin) {
+    apply plugin: 'org.jetbrains.kotlin.android'
+}
 apply plugin: 'kotlinx-serialization'
 apply plugin: 'app.talsec.plugin'
 
@@ -34,7 +40,8 @@ android {
         sdkVersion = "20.0.1"
         platform = "Capacitor"
     }
-    compileSdk Math.max(36, project.hasProperty('rootProject.ext.compileSdk') ? rootProject.ext.compileSdk as int : 36)
+    // The Talsec SDK requires compileSdk 36 or newer; follow the app when it compiles against a newer one
+    compileSdk Math.max(rootProject.hasProperty('compileSdkVersion') ? rootProject.ext.compileSdkVersion as Integer : 0, 36)
     defaultConfig {
         minSdkVersion 23
         targetSdkVersion 36
@@ -45,10 +52,10 @@ android {
     buildTypes {
         release {
             minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
-    lintOptions {
+    lint {
         abortOnError false
     }
     compileOptions {
@@ -56,8 +63,11 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
+    // Built-in Kotlin takes its JVM target from compileOptions
+    if (!builtInKotlin) {
+        kotlinOptions {
+            jvmTarget = "17"
+        }
     }
 }
 

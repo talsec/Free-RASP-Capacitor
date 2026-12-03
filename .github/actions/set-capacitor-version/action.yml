@@ -1,0 +1,34 @@
+name: Set Capacitor version
+description: Install every @capacitor/* package of the example app at the given version (a major such as "8", or "latest")
+
+inputs:
+  version:
+    description: npm version or tag to install, e.g. "8" for the newest 8.x or "latest"
+    required: false
+    default: latest
+
+runs:
+  using: composite
+  steps:
+    - name: Install @capacitor/* packages
+      working-directory: example
+      shell: bash
+      env:
+        CAPACITOR_VERSION: ${{ inputs.version }}
+      run: |
+        # Every @capacitor/* package the example depends on (core, cli, android, ios and the official plugins),
+        # so the plugins move to the major that matches core
+        PACKAGES=$(node -p "const p = require('./package.json'); Object.keys({ ...p.dependencies, ...p.devDependencies }).filter((n) => n.startsWith('@capacitor/')).map((n) => n + '@' + process.env.CAPACITOR_VERSION).join(' ')")
+        echo "Installing: $PACKAGES"
+        npm install $PACKAGES
+
+    - name: Report resolved versions
+      working-directory: example
+      shell: bash
+      run: |
+        {
+          echo "### Capacitor versions under test"
+          echo '```'
+          npm ls --depth=0 | grep '@capacitor/'
+          echo '```'
+        } | tee -a "$GITHUB_STEP_SUMMARY"
