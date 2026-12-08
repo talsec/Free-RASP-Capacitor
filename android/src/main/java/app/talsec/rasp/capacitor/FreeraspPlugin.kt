@@ -5,7 +5,6 @@ import android.app.Activity
 import android.content.Context
 import android.os.Build
 import android.os.Handler
-import android.os.HandlerThread
 import android.os.Looper
 import app.talsec.rasp.security.api.SuspiciousAppInfo
 import app.talsec.rasp.security.api.Talsec
@@ -30,6 +29,10 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import org.json.JSONArray
 import java.lang.ref.WeakReference
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.ThreadFactory
+import java.util.concurrent.atomic.AtomicInteger
 
 typealias CapacitorCallback = (String, JSObject) -> Unit
 
@@ -128,11 +131,6 @@ class FreeraspPlugin : Plugin() {
         }
     }
 
-    override fun handleOnDestroy() {
-        super.handleOnDestroy()
-        backgroundHandlerThread.quitSafely()
-    }
-
     // Trigger lazy initialization of the freeRASP events
     private fun initializeEventKeys() {
         ThreatEvent.ALL_EVENTS
@@ -229,10 +227,15 @@ class FreeraspPlugin : Plugin() {
             )
             return
         }
-        // Perform the app icon encoding on a background thread
-        backgroundHandler.post {
-            val encodedData = Utils.getAppIconAsBase64String(context, packageName)
-            mainHandler.post { call.resolve(JSObject().put("result", encodedData)) }
+        // Perform the app icon encoding on a background thread; Capacitor replies on the main thread
+        val context = context
+        backgroundExecutor.execute {
+            try {
+                val encodedData = Utils.getAppIconAsBase64String(context, packageName)
+                mainHandler.post { call.resolve(JSObject().put("result", encodedData)) }
+            } catch (e: Exception) {
+                mainHandler.post { call.reject("Error in getAppIcon: ${e.message}", "NativePluginError") }
+            }
         }
     }
 
@@ -497,8 +500,17 @@ class FreeraspPlugin : Plugin() {
 
 
     companion object {
-        private val backgroundHandlerThread = HandlerThread("BackgroundThread").apply { start() }
-        private val backgroundHandler = Handler(backgroundHandlerThread.looper)
+        /**
+         * Encodes app icons and malware detections. The executor lives as long as the process and
+         * is never shut down, because the activity (and the plugin) can be recreated in the same
+         * process. Idle threads end after 60 seconds; they are daemon threads.
+         */
+        private val backgroundExecutor: ExecutorService = Executors.newCachedThreadPool(object : ThreadFactory {
+            private val count = AtomicInteger()
+
+            override fun newThread(runnable: Runnable): Thread =
+                Thread(runnable, "TalsecPlugin-${count.incrementAndGet()}").apply { isDaemon = true }
+        })
         private val mainHandler = Handler(Looper.getMainLooper())
 
         internal var talsecStarted = false
@@ -544,7 +556,7 @@ class FreeraspPlugin : Plugin() {
             notifyListenersCallback: CapacitorCallback
         ) {
             // Perform the malware encoding on a background thread
-            backgroundHandler.post {
+            backgroundExecutor.execute {
 
                 val encodedSuspiciousApps = suspiciousApps.toEncodedJSArray(context)
                 mainHandler.post {
