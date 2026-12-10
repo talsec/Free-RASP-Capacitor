@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The minimum supported iOS version is now 15.0 (previously 13.0)
 
+### Capacitor
+
+#### Added
+
+- `decryptPackedData()` to decrypt data protected by an app-bound key (Android only). It takes and returns base64-encoded strings, can be called before `startFreeRASP` and rejects with a `TalsecError` with the `packed-data-failure` code on failure
+
 ### Android
 
 #### Added
