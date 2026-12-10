@@ -1,7 +1,7 @@
 /**
  * Error codes of {@link TalsecError}, shared with the other freeRASP plugins.
  */
-export type TalsecErrorCode = 'talsec-failure' | 'unsupported-platform' | 'configuration-exception' | 'external-id-failure' | 'malware-failure';
+export type TalsecErrorCode = 'talsec-failure' | 'unsupported-platform' | 'configuration-exception' | 'external-id-failure' | 'malware-failure' | 'packed-data-failure';
 /**
  * The only error type rejected by the freeRASP API.
  */

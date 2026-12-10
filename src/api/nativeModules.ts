@@ -27,6 +27,7 @@ interface TalsecPlugin {
   startOngoingCallDetection(): Promise<{ result: boolean }>;
   stopOngoingCallDetection(): Promise<{ result: boolean }>;
   getAppIcon(options: { packageName: string }): Promise<{ result: string }>;
+  decryptPackedData(options: { data: string }): Promise<{ result: string }>;
 }
 
 export const Talsec = registerPlugin<TalsecPlugin>('Freerasp', {});

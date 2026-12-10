@@ -76,6 +76,11 @@ interface TalsecPlugin {
     }): Promise<{
         result: string;
     }>;
+    decryptPackedData(options: {
+        data: string;
+    }): Promise<{
+        result: string;
+    }>;
 }
 export declare const Talsec: TalsecPlugin;
 export {};

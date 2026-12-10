@@ -51,3 +51,13 @@ export declare const removeExternalId: () => Promise<void>;
  * Android only. Returns the app icon of the given package as a base64-encoded PNG.
  */
 export declare const getAppIcon: (packageName: string) => Promise<string>;
+/**
+ * Android only. Decrypts packed data protected by a key bound to the app. The key never leaves the SDK.
+ * Can be called before `startFreeRASP`.
+ *
+ * @param data base64-encoded packed data
+ * @returns base64-encoded decrypted data
+ * @throws {TalsecError} with the `packed-data-failure` code when the input is not valid base64, or when the
+ * packed data is invalid or cannot be decrypted or authenticated
+ */
+export declare const decryptPackedData: (data: string) => Promise<string>;
