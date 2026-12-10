@@ -35,6 +35,7 @@ import {
   isOverlayWindowsBlocked,
   storeExternalId,
   removeExternalId,
+  decryptPackedData,
 } from 'capacitor-freerasp';
 import { useEffect } from 'react';
 import { Capacitor } from '@capacitor/core';
@@ -127,6 +128,19 @@ const FreeRaspDemo: React.FC<{
       // eslint-disable-next-line no-console
       console.error(`Failed to ${enable ? 'block' : 'enable'} overlay windows: ${e}`);
     }
+  };
+
+  const handleDecryptPackedData = async () => {
+    try {
+      // Not a valid packed blob, so this is expected to be rejected
+      const decrypted = await decryptPackedData('AAECAwQFBgcICQoLDA0ODw==');
+      setToastColor('success');
+      setToastMessage(`Decrypted: ${decrypted}`);
+    } catch (error) {
+      setToastColor('warning');
+      setToastMessage(`Error while decrypting packed data: ${(error as Error).message}`);
+    }
+    setShowToast(true);
   };
 
   const renderExecutionState = (label: string, status: 'in progress' | 'completed') => (
@@ -255,6 +269,9 @@ const FreeRaspDemo: React.FC<{
               onClick={() => handleOverlayWindows(!overlayWindowsBlocked)}
             >
               {overlayWindowsBlocked ? 'Unblock Overlays' : 'Block Overlays'}
+            </IonButton>
+            <IonButton className="ion-text-wrap features-button" onClick={handleDecryptPackedData}>
+              Decrypt Packed Data
             </IonButton>
           </IonRow>
         )}
