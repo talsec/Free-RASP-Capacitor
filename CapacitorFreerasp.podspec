@@ -15,7 +15,7 @@ Pod::Spec.new do |s|
                    'ios/Plugin/dispatchers/*.{swift,h,m,c,cc,mm,cpp}', 
                    'ios/Plugin/*.{swift,h,m,c,cc,mm,cpp}', 
                    'ios/Plugin/TalsecRuntime.xcframework'
-  s.ios.deployment_target  = '13.0'
+  s.ios.deployment_target  = '15.0'
   s.dependency 'Capacitor'
   s.swift_version = '5.1'
   s.xcconfig = { 'OTHER_LDFLAGS' => '-framework TalsecRuntime' }
