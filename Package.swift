@@ -19,8 +19,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "TalsecRuntime",
-            url: "https://storage.googleapis.com/talsec-artifact-repository/freerasp/ios/capacitor/9.0.0/TalsecRuntime.xcframework.zip",
-            checksum: "166af6cd457831460c5e442a7f6d488a7a939905a916c272aecf729af97928fd"
+            url: "https://storage.googleapis.com/talsec-artifact-repository/freerasp/ios/capacitor/9.0.3/TalsecRuntime.xcframework.zip",
+            checksum: "685459fc7c2cab1420ac8fd244ce1e981292a7446d4757cde87d8fb06873d93f"
         ),
         .target(
             name: "CapacitorFreerasp",
