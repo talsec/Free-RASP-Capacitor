@@ -151,6 +151,25 @@ var capacitorFreerasp = (function (exports, core) {
         }
         return result;
     };
+    /**
+     * Android only. Decrypts packed data protected by a key bound to the app. The key never leaves the SDK.
+     * Can be called before `startFreeRASP`.
+     *
+     * @param data base64-encoded packed data
+     * @returns base64-encoded decrypted data
+     * @throws {TalsecError} with the `packed-data-failure` code when the input is not valid base64, or when the
+     * packed data is invalid or cannot be decrypted or authenticated
+     */
+    const decryptPackedData = async (data) => {
+        if (isIos()) {
+            throw unsupportedOnIos('Packed data decryption');
+        }
+        const { result } = await wrapNative('packed-data-failure', () => Talsec.decryptPackedData({ data }));
+        if (typeof result !== 'string') {
+            throw new TalsecError('packed-data-failure', 'Decrypted data is not available');
+        }
+        return result;
+    };
 
     class Threat {
         constructor(value) {
@@ -541,6 +560,7 @@ var capacitorFreerasp = (function (exports, core) {
     exports.blockOverlayWindows = blockOverlayWindows;
     exports.blockScreenCapture = blockScreenCapture;
     exports.blockScreenControl = blockScreenControl;
+    exports.decryptPackedData = decryptPackedData;
     exports.getAppIcon = getAppIcon;
     exports.isOverlayWindowsBlocked = isOverlayWindowsBlocked;
     exports.isScreenCaptureBlocked = isScreenCaptureBlocked;

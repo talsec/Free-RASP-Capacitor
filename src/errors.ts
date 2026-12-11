@@ -6,7 +6,8 @@ export type TalsecErrorCode =
   | 'unsupported-platform'
   | 'configuration-exception'
   | 'external-id-failure'
-  | 'malware-failure';
+  | 'malware-failure'
+  | 'packed-data-failure';
 
 /**
  * The only error type rejected by the freeRASP API.

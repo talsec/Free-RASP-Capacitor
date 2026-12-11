@@ -6,6 +6,8 @@ import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.Base64
+import app.talsec.rasp.security.api.PackedDataResult
 import app.talsec.rasp.security.api.SuspiciousAppInfo
 import app.talsec.rasp.security.api.Talsec
 import app.talsec.rasp.security.api.TalsecConfig
@@ -476,6 +478,38 @@ class FreeraspPlugin : Plugin() {
                 "NativePluginError"
             )
             return
+        }
+    }
+
+    /**
+     * Decrypts packed data protected by a key bound to the app. Takes and returns base64 strings.
+     * Can be called before Talsec is started.
+     */
+    @PluginMethod
+    fun decryptPackedData(call: PluginCall) {
+        val encoded = call.getString("data")
+        if (encoded.isNullOrEmpty()) {
+            call.reject("Packed data not provided", "MissingArgumentError")
+            return
+        }
+        val packedData = try {
+            Base64.decode(encoded, Base64.DEFAULT)
+        } catch (e: IllegalArgumentException) {
+            call.reject("Packed data is not valid base64", "PackedDataError")
+            return
+        }
+        try {
+            when (val result = Talsec.decryptPackedData(packedData)) {
+                is PackedDataResult.Success -> call.resolve(
+                    JSObject().put("result", Base64.encodeToString(result.data, Base64.NO_WRAP))
+                )
+                is PackedDataResult.Error -> call.reject(result.errorMsg, "PackedDataError")
+            }
+        } catch (e: Exception) {
+            call.reject(
+                "Error during decryptPackedData operation in freeRASP Native Plugin: ${e.message}",
+                "PackedDataError"
+            )
         }
     }
 

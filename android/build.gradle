@@ -37,7 +37,7 @@ apply plugin: 'app.talsec.plugin'
 android {
     namespace "app.talsec.rasp.capacitor"
     talsec {
-        sdkVersion = "20.0.1"
+        sdkVersion = "20.1.0"
         platform = "Capacitor"
     }
     // The Talsec SDK requires compileSdk 36 or newer; follow the app when it compiles against a newer one
